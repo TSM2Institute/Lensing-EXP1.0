@@ -510,4 +510,5 @@ if __name__ == "__main__":
     success = main()
     if success:
         if run_phase("pipeline_phase2.py", "Phase 2"):
-            run_phase("pipeline_phase3.py", "Phase 3")
+            if run_phase("pipeline_phase3.py", "Phase 3"):
+                run_phase("pipeline_phase4.py", "Phase 4 (Forensic Addendum)")

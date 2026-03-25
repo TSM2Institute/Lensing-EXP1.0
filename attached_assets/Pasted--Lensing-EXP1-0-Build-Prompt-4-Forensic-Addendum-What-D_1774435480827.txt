@@ -1,0 +1,130 @@
+# Lensing EXP1.0 — Build Prompt 4 (Forensic Addendum)
+## What Does the Bullet Cluster Lensing Signal Most Closely Track?
+
+### Housekeeping Reminder
+All large files (FITS, PKL, PNG) stay in data/, checkpoints/, results/ and are gitignored. Only code and docs get committed.
+
+---
+
+### Context
+Phases 1–3 are complete. The transition field hypothesis has been tested — Z_trans peaks at the shock front, not at the observed lensing peaks. The model author (Geoffrey Thwaites) has accepted this result and asked a follow-up: within the data we already have, what does the observed lensing signal most closely track?
+
+This is forensic — we are not testing a new hypothesis. We are comparing four existing tracer fields against the observed κ peak positions to see which one best corresponds to the lensing structure.
+
+All data already exists in your checkpoints and results from Phases 1–3. No new downloads needed.
+
+---
+
+### Task
+
+**Step 1: Load all existing tracer fields**
+
+You already have these computed and saved:
+1. **Gas/X-ray structure** → `data/broadband.fits` (ρ, 0.8–4 keV surface brightness)
+2. **Hardness-ratio gradient** → Compute |∇T_proxy| from `data/hardness_ratio.fits` (you computed this in Phase 1 — reload or recompute)
+3. **Transition field** → `results/kappa_model_A.fits` (Z_trans = |∇ρ| · |∇T|, Run A)
+4. **Galaxy/collisionless component** → The χ mask from `checkpoints/chi_map.pkl` (galaxy apertures at literature BCG/CD positions)
+
+Also load the reference coordinates from Phase 3:
+```python
+# Observed kappa peaks (where lensing actually peaks)
+kappa_obs_main = (104.6375, -55.9522)
+kappa_obs_sub  = (104.5708, -55.9419)
+
+# Gas peaks
+gas_main = (104.6233, -55.9514)
+gas_sub  = (104.5875, -55.9447)
+
+# Galaxy centroids
+gal_main_CD  = (104.6342, -55.9461)
+gal_sub_BCG  = (104.5833, -55.9406)
+```
+
+**Step 2: Find peak locations for each tracer**
+
+For each of the four tracer fields, find:
+- The global peak (brightest pixel location)
+- Any secondary peaks above 50% of maximum
+- Convert all peaks to RA/DEC using WCS
+
+For the galaxy mask (χ), the "peaks" are the centers of the apertures — report these directly since the mask is constructed, not measured.
+
+**Step 3: Compute offset table**
+
+For each tracer, compute the angular distance (arcsec) from its peak(s) to:
+- Observed κ main peak
+- Observed κ sub peak
+
+Also compute the offset from each tracer peak to the nearest observed κ peak (main or sub).
+
+Produce this table:
+
+```
+| Tracer                    | Peak RA, DEC       | Offset to κ_main | Offset to κ_sub | Nearest κ peak | Nearest offset |
+|---------------------------|--------------------|-----------------:|----------------:|----------------|---------------:|
+| Gas/X-ray (broadband ρ)   |                    |                  |                 |                |                |
+| HR gradient (|∇T|)        |                    |                  |                 |                |                |
+| Transition field (Z_trans)|                    |                  |                 |                |                |
+| Galaxy mask (χ centers)   | (main aperture)    |                  |                 |                |                |
+|                           | (sub aperture)     |                  |                 |                |                |
+| Observed κ (reference)    | main: 104.6375...  |              0.0 |                 | self           |            0.0 |
+|                           | sub: 104.5708...   |                  |             0.0 | self           |            0.0 |
+```
+
+**Step 4: Rank the tracers**
+
+For each observed κ peak (main and sub), rank the four tracers by proximity:
+- Which tracer's peak is closest to κ_main?
+- Which tracer's peak is closest to κ_sub?
+- Overall: which tracer best predicts where lensing peaks?
+
+**Step 5: Create the forensic comparison figure**
+
+One figure with 5 panels (1 row × 5 columns, wide format ~20×4 inches):
+
+1. **Gas/X-ray (ρ)** — broadband image, log scale
+2. **HR gradient (|∇T|)** — gradient magnitude
+3. **Transition field (Z_trans)** — Run A output
+4. **Galaxy mask (χ)** — coherence weight map
+5. **Ranking summary** — blank/white panel with the offset table and ranking text printed on it (use matplotlib text, not an image)
+
+On panels 1–4, overlay:
+- Blue stars: observed κ peaks (main + sub)
+- Red crosses: gas peaks
+- Green diamonds: galaxy centroids (BCG/CD)
+- Yellow circle: that tracer's own peak
+
+This way each panel shows the same reference markers, and the yellow circle shows where that specific tracer peaks relative to everything else.
+
+Use consistent spatial extent across all four image panels (same xlim/ylim). Add a title to each panel naming the tracer.
+
+Save as `results/addendum_comparative.png` (300 dpi)
+
+**Step 6: Save metrics**
+
+Save the complete offset table as `results/addendum_metrics.csv`
+
+---
+
+### Expected Outcome
+Based on Phase 2–3 results, we expect:
+- Galaxy mask peaks will be closest to observed κ peaks (by construction — they are placed at literature galaxy positions)
+- Gas/X-ray peak will show the known ~25–50" offset from κ
+- Z_trans and |∇T| will peak at the shock front, far from κ
+
+The interesting result will be the exact ranking and whether any tracer other than galaxies shows meaningful correspondence with lensing.
+
+---
+
+### Checkpointing
+- `checkpoints/addendum_metrics.pkl`
+
+### Dependencies
+Same as before (astropy, numpy, scipy, matplotlib)
+
+### Output
+Report back with:
+1. The complete offset table
+2. The tracer ranking (which tracer best predicts κ?)
+3. The forensic comparison figure
+4. One-paragraph summary: what does Bullet Cluster lensing most closely track in this dataset?

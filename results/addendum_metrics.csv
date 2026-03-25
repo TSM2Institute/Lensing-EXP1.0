@@ -1,0 +1,13 @@
+tracer,peak_label,ra,dec,offset_kappa_main,offset_kappa_sub,nearest_kappa,nearest_offset
+Gas/X-ray (ρ),peak 1,104.5843,-55.9415,113.9812,27.1850,κ_sub,27.1850
+Gas/X-ray (ρ),peak 2,104.6282,-55.9399,48.1345,115.9406,κ_main,48.1345
+HR gradient (|∇T|),peak 1,104.6556,-56.0700,425.6207,491.7209,κ_main,425.6207
+HR gradient (|∇T|),peak 2,104.8265,-55.9623,382.5306,520.4962,κ_main,382.5306
+HR gradient (|∇T|),peak 3,104.4572,-55.9814,378.2203,269.5590,κ_sub,269.5590
+Transition field (Z_trans),peak 1,104.4582,-55.9820,376.8870,268.9422,κ_sub,268.9422
+Transition field (Z_trans),peak 2,104.8265,-55.9623,382.5306,520.4962,κ_main,382.5306
+Transition field (Z_trans),peak 3,104.6556,-56.0700,425.6207,491.7209,κ_main,425.6207
+Galaxy mask (χ),main aperture,104.6342,-55.9461,22.9454,128.7063,κ_main,22.9454
+Galaxy mask (χ),sub aperture,104.5833,-55.9406,116.9695,25.6328,κ_sub,25.6328
+Observed κ (ref),main,104.6375,-55.9522,0.0000,139.4765,self,0.0000
+Observed κ (ref),sub,104.5708,-55.9419,139.4765,0.0000,self,0.0000
