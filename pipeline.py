@@ -498,16 +498,16 @@ def main():
     return True
 
 
-def run_phase2():
-    """Run Phase 2 as a subprocess to keep modules separate."""
+def run_phase(script, label):
+    """Run a phase pipeline as a subprocess."""
     import subprocess
-    print("\n  Launching Phase 2 pipeline...")
-    result = subprocess.run([sys.executable, "pipeline_phase2.py"],
-                            capture_output=False)
+    print(f"\n  Launching {label}...")
+    result = subprocess.run([sys.executable, script], capture_output=False)
     return result.returncode == 0
 
 
 if __name__ == "__main__":
     success = main()
     if success:
-        run_phase2()
+        if run_phase("pipeline_phase2.py", "Phase 2"):
+            run_phase("pipeline_phase3.py", "Phase 3")

@@ -1,0 +1,127 @@
+# Lensing EXP1.0 — Build Prompt 3
+## Tier 2 Metrics, Reference Coordinates, and Final Comparison Package
+
+### Housekeeping Reminder
+All large files (FITS, PKL, PNG) stay in data/, checkpoints/, results/ and are gitignored. Only code and docs get committed.
+
+---
+
+### Context
+Phases 1 and 2 are complete. You have:
+- `results/kappa_model_A.fits` — Run A (unweighted, κ ∝ Z_trans)
+- `results/kappa_model_B.fits` — Run B (weighted, κ ∝ Z_trans × χ)
+- `data/broadband.fits` — gas density proxy
+- `checkpoints/kappa_models.pkl` — both models
+- `checkpoints/band_images.pkl` — includes WCS
+
+Key Phase 2 finding: Run A peaks at the bow shock transition zone, NOT at galaxy/mass locations. Run B shifts peaks toward galaxy apertures (by construction). We now need to quantify this against published observational reference points.
+
+---
+
+### Task
+
+**Step 1: Define observational reference points**
+
+These are published coordinates from the Bullet Cluster literature (Clowe et al. 2006, Brownstein & Moffat 2007, Markevitch 2006). Enter them as constants:
+
+```python
+# All coordinates in J2000 (degrees)
+# Sources: Brownstein & Moffat 2007 MNRAS 382 Table 1, Clowe et al. 2006
+
+# Observed kappa (lensing) peaks
+kappa_obs_main = (104.6375, -55.9522)     # Main cluster κ peak (RA, DEC)
+kappa_obs_sub  = (104.5708, -55.9419)     # Subcluster κ peak
+
+# Gas (X-ray/Sigma) peaks  
+gas_main = (104.6233, -55.9514)            # Main cluster gas peak
+gas_sub  = (104.5875, -55.9447)            # Subcluster gas (bullet) peak
+
+# Galaxy centroids (BCG/CD)
+gal_main_CD  = (104.6342, -55.9461)        # Main cluster CD galaxy
+gal_sub_BCG  = (104.5833, -55.9406)        # Subcluster BCG
+```
+
+Note: These are approximate values reconstructed from published tables and figures. Precision is ±2-3 arcsec. Sufficient for exploratory comparison.
+
+**Step 2: Convert reference points to pixel coordinates**
+- Use the WCS from your images to convert all reference RA/DEC to pixel (x, y)
+- Print a table showing each reference point's pixel position
+- Verify they fall within your image bounds
+
+**Step 3: Find κ_model peaks**
+For BOTH Run A and Run B:
+- Find the global peak (max pixel location)
+- Also find peaks using `scipy.ndimage.label` or a local maxima finder — there may be secondary peaks that matter
+- Convert peak pixel positions back to RA/DEC using WCS
+- Report all peaks above 50% of the maximum value
+
+**Step 4: Compute Tier 2 metrics**
+
+For each model (Run A and Run B), compute:
+
+1. **Peak offset from observed κ peaks** (arcsec)
+   - Distance from model's primary peak to kappa_obs_main
+   - Distance from model's primary peak to kappa_obs_sub
+   - If model has two distinct peaks, match nearest to each observed peak
+
+2. **Peak offset from gas peaks** (arcsec)
+   - Distance from model's primary peak to gas_main
+   - Distance from model's primary peak to gas_sub
+
+3. **Gas-lensing offset reproduction**
+   - The observed κ peaks are offset from the gas peaks by ~25-50 arcsec
+   - Does the model reproduce this offset direction and magnitude?
+   - Compute: for each model peak, is it offset from gas in the SAME direction as the observed κ?
+
+4. **1D profile along merger axis**
+   - Draw a line from gas_main to gas_sub (the merger axis)
+   - Extract a 1D profile of the broadband image along this line
+   - Extract the same 1D profile from κ_model_A and κ_model_B
+   - Normalise all three profiles to [0, 1]
+   - Plot them on the same axis
+
+**Step 5: Final comparison figure**
+
+Create a publication-quality figure (2×2 panels, 12×10 inches):
+
+1. **Top left:** Broadband X-ray (log scale) with observed κ peaks marked as blue stars, gas peaks as red crosses, galaxy centroids as green diamonds
+2. **Top right:** κ_model_A with same reference markers overlaid
+3. **Bottom left:** κ_model_B with same reference markers overlaid
+4. **Bottom right:** 1D profiles along merger axis (all three curves on one plot)
+
+Use consistent colormaps across the three image panels. Add a clear legend for the markers. Include a scale bar or note the pixel scale.
+
+Save as `results/phase3_final_comparison.png` (300 dpi)
+
+**Step 6: Summary statistics table**
+
+Print a formatted table:
+
+```
+| Metric                                    | Run A (unweighted) | Run B (weighted) | Observed |
+|-------------------------------------------|-------------------|-----------------|----------|
+| Primary peak RA, DEC                      |                   |                 |          |
+| Offset from observed κ main peak (arcsec) |                   |                 | 0        |
+| Offset from observed κ sub peak (arcsec)  |                   |                 | 0        |
+| Offset from gas main peak (arcsec)        |                   |                 | ~25"     |
+| Offset from gas sub peak (arcsec)         |                   |                 | ~50"     |
+| Peak coincides with (nearest feature)     |                   |                 | galaxies |
+| Two-lobed structure?                      |                   |                 | yes      |
+```
+
+---
+
+### Checkpointing
+- `checkpoints/reference_coords.pkl` — all reference points in pixel and sky coords
+- `checkpoints/metrics.pkl` — all computed metrics
+
+### Dependencies
+Same as before (astropy, numpy, scipy, matplotlib)
+
+### Output
+Report back with:
+1. The reference point pixel positions (do they land in the right places?)
+2. The complete metrics table
+3. The final comparison figure
+4. The 1D merger-axis profiles
+5. Your assessment: does either run reproduce the observed lensing structure?
