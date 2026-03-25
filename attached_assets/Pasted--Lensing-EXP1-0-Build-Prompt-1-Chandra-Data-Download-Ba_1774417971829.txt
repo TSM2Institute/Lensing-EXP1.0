@@ -1,0 +1,83 @@
+# Lensing EXP1.0 — Build Prompt 1
+## Chandra Data Download, Band Images, and Hardness Ratio Verification
+
+### Context
+You are building an exploratory lensing analysis pipeline for the Bullet Cluster (1E 0657-56). This is the first build step. You need to download Chandra X-ray data and verify that the hardness-ratio temperature proxy produces meaningful spatial gradients.
+
+### Task
+
+**Step 1: Download one Chandra observation**
+- Download ObsID 4986 from the Chandra Data Archive
+- URL pattern: https://cda.harvard.edu/byobsid/f/4986/
+- You need the Level 2 event file (evt2.fits) from the primary products
+- Alternative: use `wget` or `curl` to fetch from https://cxc.cfa.harvard.edu/cdaftp/byobsid/6/4986/ (browse to find the evt2.fits file in primary/)
+- If direct download is difficult, try the CDA bulk download API or search for the file at: https://cda.harvard.edu/chaser/ with target name "1E 0657-56"
+
+**Step 2: Inspect the event file**
+- Open the evt2.fits file with astropy.io.fits
+- Print the HDU list and column names of the EVENTS extension
+- Confirm columns include: x, y (sky coordinates), energy (in eV), and time
+- Print the WCS information from the header
+- Print the energy range (min/max) and total event count
+- Print the pointing position (RA_NOM, DEC_NOM from header)
+
+**Step 3: Create three band images**
+Bin the events into 2D images using sky coordinates (x, y). Use a bin size of 4 pixels (approximately 2 arcsec per pixel).
+
+Create three images:
+1. **Broadband** (0.8–4.0 keV / 800–4000 eV): Gas density proxy (ρ)
+2. **Soft band** (0.5–2.0 keV / 500–2000 eV): For hardness ratio
+3. **Hard band** (2.0–8.0 keV / 2000–8000 eV): For hardness ratio
+
+Save each as a FITS file with WCS preserved.
+
+**Step 4: Compute hardness ratio map**
+```
+T_proxy = counts_hard / counts_soft
+```
+- Mask pixels where soft counts < 5 (avoid division noise)
+- Apply light Gaussian smoothing (sigma=2 pixels) to the hardness ratio map to reduce noise
+- Save as FITS
+
+**Step 5: Verify gradients exist**
+- Compute the gradient magnitude of the hardness ratio map: |∇T_proxy|
+- Compute the gradient magnitude of the broadband image: |∇ρ|
+- Use numpy.gradient or scipy.ndimage.sobel
+- Check that |∇T_proxy| is NOT uniform/zero (this is the critical verification — if it's flat, the temperature proxy has failed)
+
+**Step 6: Produce diagnostic plots**
+Create a single figure with 6 panels (2 rows × 3 columns):
+1. Broadband image (log scale)
+2. Soft band image (log scale)
+3. Hard band image (log scale)
+4. Hardness ratio map
+5. |∇ρ| (gradient of broadband)
+6. |∇T_proxy| (gradient of hardness ratio)
+
+Use a diverging or sequential colormap. Add a colorbar to each panel. Title each panel clearly.
+
+Save as `phase1_diagnostic.png` (300 dpi).
+
+### Expected Results
+- The broadband image should show the characteristic bullet-shaped gas structure
+- The hardness ratio should show spatial variation, with the highest values near the bow shock (right/west side of the bullet)
+- |∇T_proxy| should be clearly non-zero, with structure concentrated at the shock front
+- If |∇T_proxy| is essentially flat, STOP and report — this means the hardness ratio approach has failed at this pixel scale and we need the fallback
+
+### Checkpointing
+Save intermediate products:
+- `checkpoints/evt2_raw.pkl` — event list metadata (pointing, energy range, counts)
+- `checkpoints/band_images.pkl` — the three band images + WCS
+- `checkpoints/hardness_ratio.pkl` — the smoothed hardness ratio map
+
+### Dependencies
+```
+pip install astropy numpy scipy matplotlib
+```
+
+### Output
+Report back with:
+1. Event file metadata (total counts, energy range, pointing)
+2. The diagnostic plot
+3. Whether |∇T_proxy| shows meaningful spatial structure (yes/no)
+4. Any issues encountered during download or processing
