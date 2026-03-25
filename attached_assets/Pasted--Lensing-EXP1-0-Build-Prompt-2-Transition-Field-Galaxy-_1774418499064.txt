@@ -1,0 +1,122 @@
+# Lensing EXP1.0 — Build Prompt 2
+## Transition Field, Galaxy Mask, Run A and Run B κ_model Maps
+
+### Housekeeping — Large Files and Git
+All downloaded data and large intermediate files (FITS, checkpoints, PNGs) must NOT be pushed to git. Before doing anything else:
+1. Create or update `.gitignore` in the project root to exclude:
+```
+data/
+checkpoints/
+*.fits
+*.pkl
+*.png
+```
+2. Apply this rule going forward to all build prompts. Any file over ~1 MB or any raw/downloaded data goes in `data/` or `checkpoints/` and stays gitignored. Only code (`src/`) and documentation (`docs/`, manifests, reports) get committed.
+
+---
+
+### Context
+Phase 1 is complete. You have:
+- `data/broadband.fits` — gas density proxy (ρ), 0.8–4.0 keV, 761×998 pixels
+- `data/hardness_ratio.fits` — temperature proxy (T_proxy), smoothed, same grid
+- `checkpoints/band_images.pkl` — band images + WCS
+
+The hardness ratio shows meaningful spatial variation (range 0.115–0.749, CV=137%). Gradients are confirmed non-zero.
+
+Now you need to construct the transition field and produce the two κ_model maps.
+
+---
+
+### Task
+
+**Step 1: Load Phase 1 products**
+- Load the broadband image (ρ) and hardness ratio (T_proxy) from FITS or checkpoints
+- Confirm they are on the same pixel grid (same shape, same WCS)
+
+**Step 2: Compute gradients**
+- Compute |∇ρ| from the broadband image using `numpy.gradient` (produces gradient magnitude)
+- Compute |∇T| from the hardness ratio map using `numpy.gradient`
+- For each: `grad_magnitude = sqrt(grad_x**2 + grad_y**2)`
+- Apply light Gaussian smoothing (sigma=1 pixel) to each gradient map to suppress single-pixel noise, BEFORE multiplying them together
+
+**Step 3: Construct transition field**
+```
+Z_trans = |∇ρ| * |∇T|
+```
+- This is element-wise multiplication of the two gradient magnitude maps
+- Normalise Z_trans to [0, 1] range: `Z_trans_norm = Z_trans / Z_trans.max()`
+
+**Step 4: Run A — Unweighted κ_model**
+```
+kappa_model_A = Z_trans_norm
+```
+- This IS the model output for Run A. No further processing.
+- Save as `results/kappa_model_A.fits` with WCS
+
+**Step 5: Build galaxy mask for Run B**
+
+We need to identify galaxy-dominated vs gas-dominated regions to apply the coherence weighting (χ = 0.7 for galaxies, χ = 0.05 for gas/background).
+
+For this exploratory first pass, use a simple approach:
+- The Bullet Cluster has two main galaxy concentrations (main cluster and subcluster)
+- Main cluster centroid: approximately RA = 104.62°, DEC = -55.95° (the large mass to the east/left)
+- Subcluster (bullet) centroid: approximately RA = 104.57°, DEC = -55.94° (the smaller mass to the west/right, ahead of the gas bullet)
+- Create a coherence weight map χ(x,y) initialised to 0.05 everywhere
+- Set χ = 0.7 within circular apertures of radius 60 arcsec (~120 pixels at 0.5"/px, or ~30 pixels at your 2"/px binning) around each galaxy centroid
+- Smooth the boundary with a Gaussian (sigma=5 pixels) to avoid a hard edge
+
+Note: These positions are approximate from the literature. The exact positions don't need to be perfect for an exploratory test — we just need galaxy regions vs gas regions to be roughly correct.
+
+**Step 6: Run B — Weighted κ_model**
+```
+Psi = Z_trans * chi
+kappa_model_B = Psi / Psi.max()  # normalise to [0, 1]
+```
+- Save as `results/kappa_model_B.fits` with WCS
+
+**Step 7: Diagnostic plots**
+
+Create TWO figures:
+
+**Figure 1: Construction diagnostic** (2×3 panels)
+1. |∇ρ| — density gradient magnitude
+2. |∇T| — temperature gradient magnitude
+3. Z_trans — transition field (log scale if needed)
+4. χ weight map — showing the galaxy apertures
+5. κ_model_A (Run A, unweighted)
+6. κ_model_B (Run B, weighted)
+
+Save as `results/phase2_construction.png` (300 dpi)
+
+**Figure 2: Direct comparison** (1×3 panels, wider figure)
+1. Broadband X-ray image (log scale) — labelled "X-ray Gas (ρ)"
+2. κ_model_A — labelled "Run A: Z_trans (unweighted)"
+3. κ_model_B — labelled "Run B: Z_trans × χ (weighted)"
+
+Use the same colormap for panels 2 and 3. Add contours of the broadband X-ray image (3-4 levels) overlaid on panels 2 and 3 in white, so we can see where the model peaks sit relative to the gas.
+
+Save as `results/phase2_comparison.png` (300 dpi)
+
+---
+
+### Expected Results
+- Z_trans should show structure where BOTH density and temperature gradients are strong simultaneously — likely near the bow shock and cluster edges
+- Run A (unweighted) will show peaks wherever transition activity is strongest — this is the real physics test
+- Run B (weighted) should shift/amplify peaks toward the galaxy apertures — by construction
+- The interesting question: does Run A naturally produce two lobes offset from the gas center? Or does it just trace the shock front?
+
+### Checkpointing
+- `checkpoints/gradients.pkl` — |∇ρ|, |∇T|, Z_trans
+- `checkpoints/chi_map.pkl` — coherence weight map
+- `checkpoints/kappa_models.pkl` — both κ_model_A and κ_model_B
+
+### Dependencies
+Same as Phase 1 (astropy, numpy, scipy, matplotlib)
+
+### Output
+Report back with:
+1. Z_trans statistics (max, mean, any structure description)
+2. Both diagnostic figures
+3. Initial observation: does Run A show two-lobed structure offset from gas? Or does it trace the shock?
+4. How different do Run A and Run B look?
+5. Any issues

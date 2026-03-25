@@ -494,8 +494,20 @@ def main():
         print("  A fallback temperature proxy is required.")
         sys.exit(2)
 
-    print("\n  Pipeline completed successfully.")
+    print("\n  Phase 1 completed successfully.")
+    return True
+
+
+def run_phase2():
+    """Run Phase 2 as a subprocess to keep modules separate."""
+    import subprocess
+    print("\n  Launching Phase 2 pipeline...")
+    result = subprocess.run([sys.executable, "pipeline_phase2.py"],
+                            capture_output=False)
+    return result.returncode == 0
 
 
 if __name__ == "__main__":
-    main()
+    success = main()
+    if success:
+        run_phase2()
