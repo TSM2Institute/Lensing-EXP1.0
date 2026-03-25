@@ -1,5 +1,14 @@
+# Large data files — do not push
 data/
 checkpoints/
 *.fits
 *.pkl
-*.png
+
+# Output PNGs generated in project root (committed copies live in results/)
+phase1_diagnostic.png
+
+# OS/IDE files
+.DS_Store
+__pycache__/
+*.pyc
+.env
